@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Builds
+dist/
+build/
+.expo/
+web-build/
+*.tsbuildinfo
+
+# Rust
+services/api/target/
+programs/*/target/
+**/*.rs.bk
+Cargo.lock.bak
+
+# Anchor / Solana
+programs/*/test-ledger/
+programs/*/deploy/
+*.so
+*.json.idl backup
+idls/
+
+# Env / secrets — never commit
+.env
+.env.*
+!.env.example
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+
+# Supabase local
+supabase/.branches/
+supabase/.temp/
+
+# Testing / coverage
+coverage/
+playwright-report/
+test-results/
