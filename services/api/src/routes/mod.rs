@@ -29,7 +29,33 @@ pub fn build_router(state: AppState) -> Router {
 }
 
 fn api_v1_router() -> Router<AppState> {
-    Router::new().route("/health", axum::routing::get(handlers::health::health))
+    use tower_governor::governor::GovernorConfigBuilder;
+    use tower_governor::GovernorLayer;
+
+    // Auth endpoints get a stricter per-IP rate limit (security doc §6).
+    let auth_limiter = GovernorLayer::new(
+        GovernorConfigBuilder::default()
+            .per_second(2)
+            .burst_size(5)
+            .finish()
+            .expect("valid governor config"),
+    );
+
+    let auth_routes = Router::new()
+        .route(
+            "/auth/wallet/challenge",
+            axum::routing::post(handlers::auth::challenge),
+        )
+        .route(
+            "/auth/wallet/verify",
+            axum::routing::post(handlers::auth::verify),
+        )
+        .route_layer(auth_limiter);
+
+    Router::new()
+        .route("/health", axum::routing::get(handlers::health::health))
+        .route("/me", axum::routing::get(handlers::auth::me))
+        .merge(auth_routes)
 }
 
 fn build_cors_layer(origins: &[String]) -> CorsLayer {

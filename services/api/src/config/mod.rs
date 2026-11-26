@@ -11,6 +11,8 @@ pub struct Config {
     pub cors_allowed_origins: Vec<String>,
     pub solana_network: String,
     pub database_url: Option<String>,
+    /// Domain bound into wallet auth challenge messages (SIWS-style).
+    pub auth_domain: String,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -44,6 +46,8 @@ impl Config {
             cors_allowed_origins,
             solana_network: std::env::var("SOLANA_NETWORK").unwrap_or_else(|_| "devnet".into()),
             database_url: std::env::var("DATABASE_URL").ok(),
+            auth_domain: std::env::var("AUTH_DOMAIN")
+                .unwrap_or_else(|_| "http://localhost:8081".into()),
         })
     }
 }

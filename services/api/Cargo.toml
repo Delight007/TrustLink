@@ -18,10 +18,13 @@ tower-http = { version = "0.6", features = ["cors", "trace", "request-id", "time
 dotenvy = "0.15"
 thiserror = "2"
 anyhow = "1"
-sqlx = { version = "0.8.6", default-features = false, features = [
-    "runtime-tokio-rustls",
-    "postgres",
-] }
+sqlx = { version = "0.8.6", default-features = false, features = ["runtime-tokio-rustls", "postgres", "uuid", "chrono", "derive"] }
+ed25519-dalek = "3.0.0"
+bs58 = "0.5.1"
+sha2 = "0.11.0"
+chrono = { version = "0.4.45", features = ["serde"] }
+uuid = { version = "1.26.1", features = ["v4", "serde"] }
+tower_governor = { version = "0.8.0", default-features = false, features = ["axum"] }
 
 [profile.release]
 lto = "thin"

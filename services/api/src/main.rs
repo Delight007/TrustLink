@@ -1,7 +1,11 @@
 mod config;
 mod errors;
 mod handlers;
+mod middleware;
+mod models;
+mod repositories;
 mod routes;
+mod services;
 mod state;
 
 use tracing_subscriber::EnvFilter;
@@ -25,7 +29,10 @@ async fn main() -> anyhow::Result<()> {
     tracing::info!(%addr, "trustlink-api listening");
 
     let listener = tokio::net::TcpListener::bind(addr).await?;
-    axum::serve(listener, app)
+    axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+    )
         .with_graceful_shutdown(shutdown_signal())
         .await?;
 
