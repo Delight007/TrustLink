@@ -28,8 +28,8 @@ Allowed states: `Backlog`, `Ready`, `In progress`, `Code review`, `Awaiting appr
 | TL-001 | Confirm MVP scope and open decisions | P0 | None | Backlog | PRD reviewed and open decisions recorded |
 | TL-002 | Create monorepo and workspace config | P0 | TL-001 | Done | Fresh install and workspace commands succeed |
 | TL-003 | Bootstrap Expo web/native app | P0 | TL-002 | Done | App runs on web and native target |
-| TL-004 | Bootstrap Rust/Axum API service | P0 | TL-002 | In progress | Axum health endpoint, typed errors, config validation, and SQLx connectivity work |
-| TL-005 | Configure Supabase and migrations | P0 | TL-002 | Backlog | Local/dev project schema applies |
+| TL-004 | Bootstrap Rust/Axum API service | P0 | TL-002 | Done | Axum health endpoint, typed errors, config validation, and SQLx connectivity work |
+| TL-005 | Configure Supabase and migrations | P0 | TL-002 | In progress | Local/dev project schema applies |
 | TL-006 | Create design tokens and app shell | P0 | TL-003 | Backlog | Responsive shell matches design doc |
 | TL-007 | Implement wallet challenge auth | P0 | TL-004, TL-005 | Backlog | Challenge and signature tests pass |
 | TL-008 | Implement TradeGuard research | P0 | TL-004, TL-005 | Backlog | Evidence-backed report works |

@@ -18,6 +18,10 @@ tower-http = { version = "0.6", features = ["cors", "trace", "request-id", "time
 dotenvy = "0.15"
 thiserror = "2"
 anyhow = "1"
+sqlx = { version = "0.8.6", default-features = false, features = [
+    "runtime-tokio-rustls",
+    "postgres",
+] }
 
 [profile.release]
 lto = "thin"

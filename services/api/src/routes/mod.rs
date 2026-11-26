@@ -28,10 +28,7 @@ pub fn build_router(state: AppState) -> Router {
         .layer(TraceLayer::new_for_http())
 }
 
-fn api_v1_router<S>() -> Router<S>
-where
-    S: Clone + Send + Sync + 'static,
-{
+fn api_v1_router() -> Router<AppState> {
     Router::new().route("/health", axum::routing::get(handlers::health::health))
 }
 

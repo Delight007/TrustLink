@@ -17,7 +17,7 @@ async fn main() -> anyhow::Result<()> {
         .init();
 
     let config = config::Config::from_env()?;
-    let state = state::AppState::new(config.clone());
+    let state = state::AppState::new(config.clone()).await;
 
     let app = routes::build_router(state);
 
