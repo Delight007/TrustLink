@@ -1,0 +1,30 @@
+{
+  "expo": {
+    "name": "TrustLink",
+    "slug": "trustlink",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "trustlink",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.trustlink.app"
+    },
+    "android": {
+      "package": "com.trustlink.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#102A2A",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "bundler": "metro",
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": ["expo-status-bar", "expo-router"]
+  }
+}
