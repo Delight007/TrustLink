@@ -53,6 +53,7 @@ impl ParticipantRole {
 #[derive(Debug, Serialize)]
 pub struct AgreementDto {
     pub id: Uuid,
+    pub creator_id: Uuid,
     pub title: String,
     pub description: Option<String>,
     pub status: String,

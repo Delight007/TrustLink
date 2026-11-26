@@ -4,8 +4,10 @@ import {
   Pressable,
   StyleSheet,
   Text,
+  TextInput,
   View,
   type StyleProp,
+  type TextInputProps,
   type ViewStyle,
 } from "react-native";
 
@@ -124,6 +126,39 @@ export function PlaceholderScreen({
   );
 }
 
+export function Input({
+  label,
+  style,
+  ...props
+}: TextInputProps & { label?: string }) {
+  return (
+    <View style={styles.inputWrap}>
+      {label ? <Text style={styles.inputLabel}>{label}</Text> : null}
+      <TextInput
+        placeholderTextColor={colors.textSecondary}
+        style={[styles.input, style]}
+        {...props}
+      />
+    </View>
+  );
+}
+
+/** Label/value row used on detail screens. */
+export function DetailRow({
+  label,
+  value,
+}: {
+  label: string;
+  value: string;
+}) {
+  return (
+    <View style={styles.detailRow}>
+      <Text style={styles.detailLabel}>{label}</Text>
+      <Text style={styles.detailValue}>{value}</Text>
+    </View>
+  );
+}
+
 /** Meaningful empty state per docs/03 §8 — never a blank screen. */
 export function EmptyState({
   title,
@@ -201,6 +236,45 @@ const styles = StyleSheet.create({
   badgeLabel: {
     ...typography.meta,
     fontWeight: "600",
+  },
+  inputWrap: {
+    gap: spacing[1],
+  },
+  inputLabel: {
+    ...typography.meta,
+    color: colors.textSecondary,
+    fontWeight: "600",
+  },
+  input: {
+    ...typography.body,
+    color: colors.textPrimary,
+    backgroundColor: colors.surface,
+    borderColor: colors.border,
+    borderWidth: 1,
+    borderRadius: radius.input,
+    paddingHorizontal: spacing[3],
+    paddingVertical: spacing[3],
+    minHeight: 44,
+  },
+  detailRow: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    paddingVertical: spacing[2],
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border,
+    gap: spacing[4],
+  },
+  detailLabel: {
+    ...typography.meta,
+    color: colors.textSecondary,
+  },
+  detailValue: {
+    ...typography.body,
+    color: colors.textPrimary,
+    fontWeight: "600",
+    flexShrink: 1,
+    textAlign: "right",
   },
   emptyCard: {
     alignItems: "center",

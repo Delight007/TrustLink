@@ -25,6 +25,10 @@
       "bundler": "metro",
       "favicon": "./assets/favicon.png"
     },
-    "plugins": ["expo-status-bar", "expo-router"]
+    "plugins": [
+      "expo-status-bar",
+      "expo-router",
+      "expo-secure-store"
+    ]
   }
 }

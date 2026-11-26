@@ -152,6 +152,7 @@ fn terms_hash(terms: &Value) -> String {
 fn to_dto(row: &repositories::agreements::ListRow) -> Result<AgreementDto, AppError> {
     Ok(AgreementDto {
         id: row.id,
+        creator_id: row.creator_id,
         title: row.title.clone(),
         description: row.description.clone(),
         status: row.status.clone(),
@@ -339,6 +340,7 @@ async fn load_detail(
     Ok(AgreementDetailDto {
         agreement: AgreementDto {
             id: row.id,
+            creator_id: row.creator_id,
             title: row.title,
             description: row.description,
             status: row.status,
