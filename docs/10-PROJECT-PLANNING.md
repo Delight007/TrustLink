@@ -31,7 +31,7 @@ Allowed states: `Backlog`, `Ready`, `In progress`, `Code review`, `Awaiting appr
 | TL-004 | Bootstrap Rust/Axum API service | P0 | TL-002 | Done | Axum health endpoint, typed errors, config validation, and SQLx connectivity work |
 | TL-005 | Configure Supabase and migrations | P0 | TL-002 | In progress | Local/dev project schema applies |
 | TL-006 | Create design tokens and app shell | P0 | TL-003 | Backlog | Responsive shell matches design doc |
-| TL-007 | Implement wallet challenge auth | P0 | TL-004, TL-005 | Backlog | Challenge and signature tests pass |
+| TL-007 | Implement wallet challenge auth | P0 | TL-004, TL-005 | Done | Challenge and signature tests pass |
 | TL-008 | Implement TradeGuard research | P0 | TL-004, TL-005 | Backlog | Evidence-backed report works |
 | TL-009 | Implement agreement schema and UI | P0 | TL-005, TL-006 | Backlog | Agreement validation/versioning works |
 | TL-010 | Implement Anchor escrow program | P0 | TL-001 | Backlog | Contract tests pass on local validator |

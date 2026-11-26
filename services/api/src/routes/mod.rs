@@ -52,10 +52,33 @@ fn api_v1_router() -> Router<AppState> {
         )
         .route_layer(auth_limiter);
 
+    let agreement_routes = Router::new()
+        .route(
+            "/agreements",
+            axum::routing::get(handlers::agreements::list).post(handlers::agreements::create),
+        )
+        .route(
+            "/agreements/{id}",
+            axum::routing::get(handlers::agreements::get),
+        )
+        .route(
+            "/agreements/{id}/accept",
+            axum::routing::post(handlers::agreements::accept),
+        )
+        .route(
+            "/agreements/{id}/decline",
+            axum::routing::post(handlers::agreements::decline),
+        )
+        .route(
+            "/agreements/{id}/cancel",
+            axum::routing::post(handlers::agreements::cancel),
+        );
+
     Router::new()
         .route("/health", axum::routing::get(handlers::health::health))
         .route("/me", axum::routing::get(handlers::auth::me))
         .merge(auth_routes)
+        .merge(agreement_routes)
 }
 
 fn build_cors_layer(origins: &[String]) -> CorsLayer {

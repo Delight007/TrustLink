@@ -107,6 +107,52 @@ pub async fn provision_user(
     Ok(profile_id)
 }
 
+/// Provision a stub profile + wallet link for an agreement invitee who has
+/// never signed in. `verified_at` stays NULL until they complete wallet auth
+/// (at which point `find_wallet_user` resolves them to this profile).
+/// Runs in service context (app.user_id unset) like `provision_user`.
+pub async fn provision_invitee(
+    pool: &sqlx::PgPool,
+    address: &str,
+    network: &str,
+) -> Result<Uuid, AppError> {
+    let mut tx = pool.begin().await.map_err(db_err)?;
+
+    let profile_id: Uuid = sqlx::query_scalar("insert into profiles default values returning id")
+        .fetch_one(&mut *tx)
+        .await
+        .map_err(db_err)?;
+
+    sqlx::query(
+        "insert into wallets (user_id, address, network, verified_at)
+         values ($1, $2, $3, null)",
+    )
+    .bind(profile_id)
+    .bind(address)
+    .bind(network)
+    .execute(&mut *tx)
+    .await
+    .map_err(db_err)?;
+
+    tx.commit().await.map_err(db_err)?;
+    Ok(profile_id)
+}
+
+/// Fetch (user_id, address) pairs for a set of users — service context,
+/// used to label agreement participants with their wallet addresses.
+pub async fn wallet_addresses_for_users(
+    pool: &sqlx::PgPool,
+    user_ids: &[Uuid],
+) -> Result<Vec<(Uuid, String)>, AppError> {
+    let rows: Vec<(Uuid, String)> =
+        sqlx::query_as("select user_id, address from wallets where user_id = any($1)")
+            .bind(user_ids)
+            .fetch_all(pool)
+            .await
+            .map_err(db_err)?;
+    Ok(rows)
+}
+
 pub async fn list_wallets(pool: &sqlx::PgPool, user_id: Uuid) -> Result<Vec<WalletRow>, AppError> {
     sqlx::query_as::<_, WalletRow>(
         "select id, user_id, address, network, provider, verified_at
