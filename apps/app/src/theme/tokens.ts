@@ -12,7 +12,7 @@ export const colors = {
     600: "#278477",
     100: "#E4F2EF",
   },
-  canvas: "#F7F8F6",
+  canvas: "#FFFFFF",
   surface: "#FFFFFF",
   surfaceMuted: "#F0F3F1",
   textPrimary: "#172321",

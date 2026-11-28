@@ -1,6 +1,7 @@
 mod config;
 mod errors;
 mod handlers;
+mod integrations;
 mod middleware;
 mod models;
 mod repositories;

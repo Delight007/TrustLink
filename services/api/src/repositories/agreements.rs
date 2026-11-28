@@ -135,6 +135,7 @@ pub struct ListRow {
     pub token_decimals: i16,
     pub amount_base_units: i64,
     pub terms_version: i32,
+    pub change_request_note: Option<String>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
     pub my_role: String,
@@ -148,7 +149,7 @@ pub async fn list_agreements(
         "select a.id, a.creator_id, a.title, a.description,
                 a.status::text as status, a.network, a.token_mint,
                 a.token_decimals, a.amount_base_units, a.terms_version,
-                a.created_at, a.updated_at,
+                a.change_request_note, a.created_at, a.updated_at,
                 p.role::text as my_role
          from agreements a
          join agreement_participants p on p.agreement_id = a.id
@@ -169,7 +170,7 @@ pub async fn get_agreement(
         "select id, creator_id, title, description,
                 status::text as status, network, token_mint,
                 token_decimals, amount_base_units, terms_version,
-                created_at, updated_at
+                change_request_note, created_at, updated_at
          from agreements where id = $1",
     )
     .bind(agreement_id)
@@ -292,6 +293,72 @@ pub async fn decline_participation(
     .execute(&mut *conn)
     .await
     .map_err(db_err)?;
+    Ok(())
+}
+
+/// Invitee requests changes: agreement → changes_requested with their note.
+pub async fn request_changes(
+    conn: &mut PgConnection,
+    agreement_id: Uuid,
+    note: Option<&str>,
+) -> Result<(), AppError> {
+    sqlx::query(
+        "update agreements
+         set status = 'changes_requested', change_request_note = $2,
+             updated_at = now()
+         where id = $1",
+    )
+    .bind(agreement_id)
+    .bind(note)
+    .execute(&mut *conn)
+    .await
+    .map_err(db_err)?;
+    Ok(())
+}
+
+/// Creator revises terms: updates agreement fields, bumps terms_version,
+/// clears the change note, and returns the agreement to pending_acceptance.
+#[allow(clippy::too_many_arguments)]
+pub async fn revise_agreement(
+    conn: &mut PgConnection,
+    agreement_id: Uuid,
+    title: &str,
+    description: Option<&str>,
+    token_mint: &str,
+    token_decimals: i16,
+    amount_base_units: i64,
+    terms_version: i32,
+) -> Result<(), AppError> {
+    sqlx::query(
+        "update agreements
+         set title = $2, description = $3, token_mint = $4,
+             token_decimals = $5, amount_base_units = $6,
+             terms_version = $7, status = 'pending_acceptance',
+             change_request_note = null, updated_at = now()
+         where id = $1",
+    )
+    .bind(agreement_id)
+    .bind(title)
+    .bind(description)
+    .bind(token_mint)
+    .bind(token_decimals)
+    .bind(amount_base_units)
+    .bind(terms_version)
+    .execute(&mut *conn)
+    .await
+    .map_err(db_err)?;
+    Ok(())
+}
+
+pub async fn delete_milestones(
+    conn: &mut PgConnection,
+    agreement_id: Uuid,
+) -> Result<(), AppError> {
+    sqlx::query("delete from milestones where agreement_id = $1")
+        .bind(agreement_id)
+        .execute(&mut *conn)
+        .await
+        .map_err(db_err)?;
     Ok(())
 }
 

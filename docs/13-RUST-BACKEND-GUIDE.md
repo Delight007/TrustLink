@@ -165,6 +165,10 @@ For a transaction-confirmation request, the API must independently:
 
 The client submitting a signature is a signal to inspect the transaction, not proof that it succeeded. The Anchor program remains the final authority for escrow rules.
 
+### IDL consumption (added 2026-11-27)
+
+The generated IDL lives at `programs/trustlink_escrow/target/idl/trustlink_escrow.json` (regenerate with `anchor idl build -o target/idl/trustlink_escrow.json` from `programs/trustlink_escrow`). It is a build artifact — do not hand-edit. The Rust API should load it (e.g. via `anchor-lang-idl`/`anchor-client`) to derive PDAs, encode instructions, and decode the `Agreement` account for `escrow_accounts`/`escrow_transactions` synchronization; the Expo frontend should consume the same JSON (or generated TS types via `anchor idl build -t`) when wallet transaction signing is implemented.
+
 ## 8. External integrations
 
 ### Firecrawl

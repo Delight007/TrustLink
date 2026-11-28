@@ -28,7 +28,9 @@ interface AuthState {
   /** True until the persisted session has been checked. */
   loading: boolean;
   walletAddress: string | null;
-  login: () => Promise<void>;
+  login: () => Promise<User | null>;
+  loginWithSignature: (challengeId: string, signature: string) => Promise<User | null>;
+  refreshUser: () => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -79,7 +81,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     (async () => {
       try {
-        const [savedToken, savedUser, address] = await Promise.all([
+        const [savedToken, , address] = await Promise.all([
           storageGet(TOKEN_KEY),
           storageGet(USER_KEY),
           getAddress().catch(() => null),
@@ -113,7 +115,30 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(res.user);
     await storageSet(TOKEN_KEY, res.token);
     await storageSet(USER_KEY, JSON.stringify(res.user));
+    return res.user;
   }, []);
+
+  // External wallet path: caller produced a base58 signature over the
+  // challenge message (e.g. Phantom via wallet-adapter).
+  const loginWithSignature = useCallback(
+    async (challengeId: string, signature: string) => {
+      const res = await authApi.verify(challengeId, signature);
+      setToken(res.token);
+      setUser(res.user);
+      setWalletAddress(res.user.wallets[0]?.address ?? null);
+      await storageSet(TOKEN_KEY, res.token);
+      await storageSet(USER_KEY, JSON.stringify(res.user));
+      return res.user;
+    },
+    [],
+  );
+
+  const refreshUser = useCallback(async () => {
+    if (!token) return;
+    const fresh = await authApi.me(token);
+    setUser(fresh);
+    await storageSet(USER_KEY, JSON.stringify(fresh));
+  }, [token]);
 
   const logout = useCallback(async () => {
     setToken(null);
@@ -123,11 +148,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ user, token, loading, walletAddress, login, logout }),
-    [user, token, loading, walletAddress, login, logout],
+    () => ({ user, token, loading, walletAddress, login, logout, refreshUser, loginWithSignature }),
+    [user, token, loading, walletAddress, login, logout, refreshUser, loginWithSignature],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+export function isProfileComplete(user: User | null | undefined): boolean {
+  return Boolean(user?.display_name?.trim());
 }
 
 export function useAuth(): AuthState {

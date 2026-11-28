@@ -1,0 +1,22 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Custom slim scrollbar for the research chat (web). */
+.research-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(66, 231, 206, 0.35) transparent;
+}
+.research-scroll::-webkit-scrollbar {
+  width: 8px;
+}
+.research-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.research-scroll::-webkit-scrollbar-thumb {
+  background: rgba(66, 231, 206, 0.35);
+  border-radius: 8px;
+}
+.research-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(66, 231, 206, 0.6);
+}

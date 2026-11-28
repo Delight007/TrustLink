@@ -211,6 +211,34 @@ pub async fn resolve_session(
     Ok(row.map(|r| r.0))
 }
 
+/// Update profile fields for the given user (service context, like
+/// `get_profile` — profiles RLS allows own-row updates via app.user_id,
+/// so this runs inside `begin_user_tx` at the service layer instead).
+pub async fn update_profile(
+    tx: &mut sqlx::Transaction<'_, sqlx::Postgres>,
+    user_id: Uuid,
+    display_name: Option<&str>,
+    username: Option<&str>,
+    bio: Option<&str>,
+) -> Result<(), AppError> {
+    sqlx::query(
+        "update profiles
+         set display_name = coalesce($2, display_name),
+             username = coalesce($3, username),
+             bio = coalesce($4, bio),
+             updated_at = now()
+         where id = $1",
+    )
+    .bind(user_id)
+    .bind(display_name)
+    .bind(username)
+    .bind(bio)
+    .execute(&mut **tx)
+    .await
+    .map_err(db_err)?;
+    Ok(())
+}
+
 pub async fn get_profile(
     pool: &sqlx::PgPool,
     user_id: Uuid,

@@ -4,7 +4,7 @@ use sha2::{Digest, Sha256};
 use uuid::Uuid;
 
 use crate::errors::AppError;
-use crate::models::auth::{ChallengeResponse, UserDto, VerifyRequest, VerifyResponse, WalletDto};
+use crate::models::auth::{ChallengeResponse, UpdateProfileRequest, UserDto, VerifyRequest, VerifyResponse, WalletDto};
 use crate::repositories;
 use crate::state::AppState;
 
@@ -165,6 +165,30 @@ pub async fn verify_challenge(
                 .collect(),
         },
     })
+}
+
+/// PATCH profile fields (display_name / username / bio). Runs in a
+/// user-scoped transaction so RLS evaluates against this user.
+pub async fn update_profile(
+    state: &AppState,
+    user_id: Uuid,
+    req: &UpdateProfileRequest,
+) -> Result<UserDto, AppError> {
+    let pool = pool(state)?;
+    let mut tx = crate::repositories::begin_user_tx(pool, user_id).await?;
+    crate::repositories::auth::update_profile(
+        &mut tx,
+        user_id,
+        req.display_name.as_deref(),
+        req.username.as_deref(),
+        req.bio.as_deref(),
+    )
+    .await?;
+    tx.commit().await.map_err(|e| {
+        tracing::error!(error = %e, "profile update commit failed");
+        AppError::Internal(anyhow::anyhow!("commit failed"))
+    })?;
+    get_me(state, user_id).await
 }
 
 pub async fn get_me(state: &AppState, user_id: Uuid) -> Result<UserDto, AppError> {

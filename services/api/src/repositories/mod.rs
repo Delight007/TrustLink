@@ -1,5 +1,7 @@
 pub mod agreements;
 pub mod auth;
+pub mod escrow;
+pub mod tradeguard;
 
 use sqlx::{postgres::Postgres, PgPool, Transaction};
 use uuid::Uuid;

@@ -28,7 +28,19 @@
     "plugins": [
       "expo-status-bar",
       "expo-router",
-      "expo-secure-store"
-    ]
+      "expo-secure-store",
+      "expo-splash-screen"
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "d43f4eb0-3662-4bbc-9a25-c5387ea30193"
+      }
+    },
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#041F28"
+    }
   }
 }

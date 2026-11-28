@@ -32,6 +32,25 @@ pub struct MilestoneInput {
     pub deadline: Option<DateTime<Utc>>,
 }
 
+/// POST /agreements/{id}/request-changes — invitee asks the creator to
+/// revise terms before accepting.
+#[derive(Debug, Deserialize)]
+pub struct RequestChangesRequest {
+    pub note: Option<String>,
+}
+
+/// POST /agreements/{id}/revise — creator replaces the terms of a
+/// changes_requested agreement and resends the invitation.
+#[derive(Debug, Deserialize)]
+pub struct ReviseAgreementRequest {
+    pub title: String,
+    pub description: Option<String>,
+    pub token_mint: String,
+    pub token_decimals: i16,
+    pub amount_base_units: i64,
+    pub milestones: Vec<MilestoneInput>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum ParticipantRole {
@@ -62,6 +81,7 @@ pub struct AgreementDto {
     pub token_decimals: i16,
     pub amount_base_units: i64,
     pub terms_version: i32,
+    pub change_request_note: Option<String>,
     pub my_role: ParticipantRole,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
@@ -112,6 +132,7 @@ pub struct AgreementRow {
     pub token_decimals: i16,
     pub amount_base_units: i64,
     pub terms_version: i32,
+    pub change_request_note: Option<String>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }

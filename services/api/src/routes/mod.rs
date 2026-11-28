@@ -70,15 +70,50 @@ fn api_v1_router() -> Router<AppState> {
             axum::routing::post(handlers::agreements::decline),
         )
         .route(
+            "/agreements/{id}/request-changes",
+            axum::routing::post(handlers::agreements::request_changes),
+        )
+        .route(
+            "/agreements/{id}/revise",
+            axum::routing::post(handlers::agreements::revise),
+        )
+        .route(
             "/agreements/{id}/cancel",
             axum::routing::post(handlers::agreements::cancel),
+        )
+        .route(
+            "/agreements/{id}/escrow/prepare",
+            axum::routing::post(handlers::escrow::prepare),
+        )
+        .route(
+            "/agreements/{id}/escrow/submit",
+            axum::routing::post(handlers::escrow::submit),
+        )
+        .route(
+            "/agreements/{id}/escrow/state",
+            axum::routing::get(handlers::escrow::state),
+        );
+
+    let tradeguard_routes = Router::new()
+        .route(
+            "/tradeguard/research",
+            axum::routing::post(handlers::tradeguard::research),
+        )
+        .route(
+            "/tradeguard/reports/{id}",
+            axum::routing::get(handlers::tradeguard::report),
+        )
+        .route(
+            "/voice/transcribe",
+            axum::routing::post(handlers::tradeguard::transcribe),
         );
 
     Router::new()
         .route("/health", axum::routing::get(handlers::health::health))
-        .route("/me", axum::routing::get(handlers::auth::me))
+        .route("/me", axum::routing::get(handlers::auth::me).patch(handlers::auth::update_me))
         .merge(auth_routes)
         .merge(agreement_routes)
+        .merge(tradeguard_routes)
 }
 
 fn build_cors_layer(origins: &[String]) -> CorsLayer {

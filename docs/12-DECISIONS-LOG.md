@@ -62,6 +62,17 @@ Record important decisions here. Do not silently change a decision with wide imp
 
 **Consequences:** Human review and wallet signatures remain part of consequential workflows.
 
+## ADR-007 — Anchor build workflow on WSL (2026-11-27)
+
+**Status:** Accepted interim workflow; `anchor build` repair in progress  
+**Decision:** Build the escrow program with `cargo build-sbf` and generate the IDL with `anchor idl build` until `anchor build` is repaired. Do not fabricate the IDL.
+
+**Rationale:** `anchor-cli` 1.1.2 hardcodes `cargo build-sbf --tools-version v1.52`, but the installed Solana/Agave toolchain (solana-cli 4.0.2, cargo-build-sbf 4.0.0) defaults to platform-tools `v1.53`. Only `v1.53` platform-tools were installed; the stale partial `v1.52` cache made cargo-build-sbf panic at `toolchain.rs:357` (`Option::unwrap` on empty rustc version string). `cargo build-sbf` (default v1.53) and `anchor idl build` (host-side `idl-build` feature compile, no SBF toolchain needed) both work.
+
+**Consequences:** `target/deploy/trustlink_escrow.so` and `target/idl/trustlink_escrow.json` are the canonical artifacts. The program `idl-build` feature must include `anchor-spl/idl-build`. Program ID `5wUfiHL5SnqWVJXWLohaz9E2Jon4NbhhnjqLfz1SQpwS` was regenerated via `anchor keys sync` to match the generated keypair (no deployment existed yet). LiteSVM tests run via `cargo test` in `programs/trustlink_escrow`.
+
+**Open follow-up:** provision platform-tools `v1.52` (anchor-cli 1.1.2's pinned version, ~519 MB) or evaluate anchor-cli 1.2.x (requests `v1.57` tools) so `anchor build` works end-to-end.
+
 ## Open decisions
 
 - Final devnet token mint and token program.

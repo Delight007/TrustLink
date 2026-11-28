@@ -3,7 +3,7 @@ use axum::{extract::State, Json};
 use crate::{
     errors::AppError,
     middleware::auth::AuthUser,
-    models::auth::{ChallengeRequest, ChallengeResponse, UserDto, VerifyRequest, VerifyResponse},
+    models::auth::{ChallengeRequest, ChallengeResponse, UpdateProfileRequest, UserDto, VerifyRequest, VerifyResponse},
     services,
     state::AppState,
 };
@@ -24,6 +24,16 @@ pub async fn verify(
     Json(req): Json<VerifyRequest>,
 ) -> Result<Json<VerifyResponse>, AppError> {
     let res = services::auth::verify_challenge(&state, &req).await?;
+    Ok(Json(res))
+}
+
+/// PATCH /api/v1/me — update profile fields (onboarding).
+pub async fn update_me(
+    State(state): State<AppState>,
+    AuthUser(user_id): AuthUser,
+    Json(req): Json<UpdateProfileRequest>,
+) -> Result<Json<UserDto>, AppError> {
+    let res = services::auth::update_profile(&state, user_id, &req).await?;
     Ok(Json(res))
 }
 

@@ -8,7 +8,10 @@ use uuid::Uuid;
 use crate::{
     errors::AppError,
     middleware::auth::AuthUser,
-    models::agreements::{AgreementDetailDto, AgreementDto, CreateAgreementRequest},
+    models::agreements::{
+        AgreementDetailDto, AgreementDto, CreateAgreementRequest, RequestChangesRequest,
+        ReviseAgreementRequest,
+    },
     services,
     state::AppState,
 };
@@ -60,6 +63,28 @@ pub async fn decline(
 ) -> Result<StatusCode, AppError> {
     services::agreements::decline_agreement(&state, user_id, id).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// POST /api/v1/agreements/{id}/request-changes — invitee asks for revised terms.
+pub async fn request_changes(
+    State(state): State<AppState>,
+    AuthUser(user_id): AuthUser,
+    Path(id): Path<Uuid>,
+    Json(req): Json<RequestChangesRequest>,
+) -> Result<Json<AgreementDetailDto>, AppError> {
+    let res = services::agreements::request_changes(&state, user_id, id, &req).await?;
+    Ok(Json(res))
+}
+
+/// POST /api/v1/agreements/{id}/revise — creator revises terms and resends.
+pub async fn revise(
+    State(state): State<AppState>,
+    AuthUser(user_id): AuthUser,
+    Path(id): Path<Uuid>,
+    Json(req): Json<ReviseAgreementRequest>,
+) -> Result<Json<AgreementDetailDto>, AppError> {
+    let res = services::agreements::revise_agreement(&state, user_id, id, &req).await?;
+    Ok(Json(res))
 }
 
 /// POST /api/v1/agreements/{id}/cancel — creator cancels a pending agreement.

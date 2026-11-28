@@ -42,17 +42,15 @@ Required gates:
 - chain verifier with fixtures and devnet tests.
 
 ### Smart-contract tests
-- happy-path funding and release;
-- wrong signer;
-- wrong mint;
-- wrong amount;
-- wrong token account;
-- unauthorized participant;
-- duplicate funding/release;
-- release during dispute;
-- invalid cancellation/refund;
-- arithmetic boundaries;
-- account substitution and PDA derivation.
+
+Executed 2026-11-27 on WSL2 (Rust 1.89.0 host, platform-tools v1.53, anchor-lang/anchor-spl 1.2.2, LiteSVM 0.10.0):
+
+- Command: `cd programs/trustlink_escrow && cargo test`
+- Result: **4/4 LiteSVM tests pass** — `initialize_sets_state_and_vault`, `full_lifecycle_fund_release_complete`, `cancel_refunds_unreleased_to_buyer`, `rejects_invalid_transitions`.
+- Build: `cargo build-sbf` produces `target/deploy/trustlink_escrow.so`; `anchor idl build` produces `target/idl/trustlink_escrow.json`.
+- Known gap: `anchor build` currently panics (see blocker log); `anchor-cli` 1.1.2 pins platform-tools `v1.52` while the installed Solana toolchain defaults to `v1.53`.
+
+Still to cover (from the checklist above): wrong mint, wrong token account, release-while-disputed (after M8), arithmetic boundaries, and account-substitution cases beyond the current suite.
 
 ### End-to-end tests
 - wallet connect/auth;
@@ -81,11 +79,11 @@ Required gates:
 | TradeGuard research | Not run | Not run | Not run | Not started | |
 | Agreement creation/versioning | Not run | Not run | Not run | Not started | |
 | Invitation/acceptance | Not run | Not run | Not run | Not started | |
-| Anchor initialization | Not run | Not run | Not run | Not started | |
-| Escrow funding | Not run | Not run | Not run | Not started | |
+| Anchor initialization | LiteSVM (4/4 pass, 2026-11-27) | Not run | Partial (see below) | In review | `cargo test` in `programs/trustlink_escrow`; PDA/state/vault assertions pass |
+| Escrow funding | LiteSVM lifecycle test (2026-11-27) | Not run | Partial | In review | fund→release→complete and cancel-refund covered; over-funding cap and missing-ATA edge cases open |
 | Chain verification | Not run | Not run | Not run | Not started | |
 | Milestone submission | Not run | Not run | Not run | Not started | |
-| Milestone release | Not run | Not run | Not run | Not started | |
+| Milestone release | LiteSVM release/cancel tests (2026-11-27) | Not run | Partial | In review | release bounds and terminal states tested; dispute gating deferred to M8 |
 | Disputes | Not run | Not run | Not run | Deferred | |
 | Notifications | Not run | Not run | Not run | Not started | |
 

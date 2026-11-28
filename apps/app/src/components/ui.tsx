@@ -1,38 +1,102 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import {
   ActivityIndicator,
+  Animated,
   Pressable,
-  StyleSheet,
   Text,
   TextInput,
   View,
   type StyleProp,
   type TextInputProps,
+  type TextStyle,
   type ViewStyle,
 } from "react-native";
 
-import { colors, radius, spacing, typography } from "@/theme/tokens";
+import { colors } from "@/theme/tokens";
 
 /** Centered page container with consistent padding. */
 export function Screen({
   children,
+  className,
   style,
 }: {
   children: ReactNode;
+  className?: string;
   style?: StyleProp<ViewStyle>;
 }) {
-  return <View style={[styles.screen, style]}>{children}</View>;
+  return (
+    <View className={`flex-1 p-6 bg-canvas ${className ?? ""}`} style={style}>
+      {children}
+    </View>
+  );
+}
+
+/** Pulsing placeholder block for loading states. */
+export function Skeleton({
+  className,
+  style,
+}: {
+  className?: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const opacity = useRef(new Animated.Value(0.55)).current;
+
+  useEffect(() => {
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.timing(opacity, {
+          toValue: 1,
+          duration: 700,
+          useNativeDriver: true,
+        }),
+        Animated.timing(opacity, {
+          toValue: 0.55,
+          duration: 700,
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => loop.stop();
+  }, [opacity]);
+
+  return (
+    <Animated.View
+      className={className ?? ""}
+      style={[
+        { backgroundColor: "#D3DCE2", borderRadius: 8 },
+        style,
+        { opacity },
+      ]}
+    />
+  );
 }
 
 export function Card({
   children,
+  className,
   style,
 }: {
   children: ReactNode;
+  className?: string;
   style?: StyleProp<ViewStyle>;
 }) {
-  return <View style={[styles.card, style]}>{children}</View>;
+  return (
+    <View
+      className={`bg-surface border border-border rounded-card p-4 ${className ?? ""}`}
+      style={style}
+    >
+      {children}
+    </View>
+  );
 }
+
+const BUTTON_VARIANTS = {
+  primary: "bg-brand-600",
+  danger: "bg-danger",
+  secondary: "bg-surfaceMuted border border-border",
+  ghost: "bg-transparent",
+} as const;
 
 export function Button({
   label,
@@ -47,18 +111,10 @@ export function Button({
   disabled?: boolean;
   loading?: boolean;
 }) {
-  const bg =
-    variant === "primary"
-      ? colors.brand[600]
-      : variant === "danger"
-        ? colors.danger
-        : variant === "secondary"
-          ? colors.surfaceMuted
-          : "transparent";
   const fg =
-    variant === "primary" || variant === "danger"
-      ? colors.surface
-      : colors.textPrimary;
+    variant === "primary" || variant === "danger" ? colors.surface : colors.textPrimary;
+  const fgClass =
+    variant === "primary" || variant === "danger" ? "text-surface" : "text-textPrimary";
 
   return (
     <Pressable
@@ -66,22 +122,26 @@ export function Button({
       accessibilityState={{ disabled: disabled || loading }}
       disabled={disabled || loading}
       onPress={onPress}
-      style={({ pressed }) => [
-        styles.button,
-        { backgroundColor: bg },
-        variant === "secondary" && styles.buttonBorder,
-        (disabled || loading) && styles.buttonDisabled,
-        pressed && !disabled && styles.buttonPressed,
-      ]}
+      className={`min-h-[44px] flex-row items-center justify-center rounded-input px-5 py-3 ${BUTTON_VARIANTS[variant]} ${
+        disabled || loading ? "opacity-50" : "active:opacity-85"
+      }`}
     >
       {loading ? (
         <ActivityIndicator color={fg} size="small" />
       ) : (
-        <Text style={[styles.buttonLabel, { color: fg }]}>{label}</Text>
+        <Text className={`text-button ${fgClass}`}>{label}</Text>
       )}
     </Pressable>
   );
 }
+
+const BADGE_TONES = {
+  neutral: { bg: "bg-surfaceMuted", fg: "text-textSecondary" },
+  success: { bg: "bg-successBg", fg: "text-success" },
+  warning: { bg: "bg-warningBg", fg: "text-warning" },
+  danger: { bg: "bg-dangerBg", fg: "text-danger" },
+  info: { bg: "bg-infoBg", fg: "text-info" },
+} as const;
 
 export function Badge({
   label,
@@ -90,17 +150,10 @@ export function Badge({
   label: string;
   tone?: "neutral" | "success" | "warning" | "danger" | "info";
 }) {
-  const tones = {
-    neutral: { bg: colors.surfaceMuted, fg: colors.textSecondary },
-    success: { bg: colors.successBg, fg: colors.success },
-    warning: { bg: colors.warningBg, fg: colors.warning },
-    danger: { bg: colors.dangerBg, fg: colors.danger },
-    info: { bg: colors.infoBg, fg: colors.info },
-  } as const;
-  const t = tones[tone];
+  const t = BADGE_TONES[tone];
   return (
-    <View style={[styles.badge, { backgroundColor: t.bg }]}>
-      <Text style={[styles.badgeLabel, { color: t.fg }]}>{label}</Text>
+    <View className={`self-start rounded-pill px-3 py-1 ${t.bg}`}>
+      <Text className={`text-meta font-sansSemibold ${t.fg}`}>{label}</Text>
     </View>
   );
 }
@@ -119,8 +172,10 @@ export function PlaceholderScreen({
 }) {
   return (
     <Screen>
-      <Text style={styles.pageTitle}>{title}</Text>
-      <Text style={styles.pageDesc}>{description}</Text>
+      <Text className="text-pageTitle text-textPrimary">{title}</Text>
+      <Text className="text-body text-textSecondary mt-1 mb-6 max-w-[560px]">
+        {description}
+      </Text>
       <EmptyState title={emptyTitle} description={emptyDescription} />
     </Screen>
   );
@@ -128,15 +183,19 @@ export function PlaceholderScreen({
 
 export function Input({
   label,
+  className,
   style,
   ...props
-}: TextInputProps & { label?: string }) {
+}: TextInputProps & { label?: string; className?: string }) {
   return (
-    <View style={styles.inputWrap}>
-      {label ? <Text style={styles.inputLabel}>{label}</Text> : null}
+    <View className="gap-1">
+      {label ? (
+        <Text className="text-meta text-textSecondary font-sansSemibold">{label}</Text>
+      ) : null}
       <TextInput
         placeholderTextColor={colors.textSecondary}
-        style={[styles.input, style]}
+        className={`text-body text-textPrimary bg-surface border border-border rounded-input px-3 py-3 min-h-[44px] ${className ?? ""}`}
+        style={style as StyleProp<TextStyle>}
         {...props}
       />
     </View>
@@ -152,9 +211,11 @@ export function DetailRow({
   value: string;
 }) {
   return (
-    <View style={styles.detailRow}>
-      <Text style={styles.detailLabel}>{label}</Text>
-      <Text style={styles.detailValue}>{value}</Text>
+    <View className="flex-row justify-between items-center py-2 border-b border-border gap-4">
+      <Text className="text-meta text-textSecondary">{label}</Text>
+      <Text className="text-body text-textPrimary font-sansSemibold shrink text-right">
+        {value}
+      </Text>
     </View>
   );
 }
@@ -172,125 +233,16 @@ export function EmptyState({
   onAction?: () => void;
 }) {
   return (
-    <Card style={styles.emptyCard}>
-      <Text style={styles.emptyTitle}>{title}</Text>
-      <Text style={styles.emptyDesc}>{description}</Text>
+    <Card className="items-center py-10 px-6 gap-2">
+      <Text className="text-sectionTitle text-textPrimary text-center">
+        {title}
+      </Text>
+      <Text className="text-body text-textSecondary text-center max-w-[420px]">
+        {description}
+      </Text>
       {actionLabel && onAction ? (
         <Button label={actionLabel} onPress={onAction} />
       ) : null}
     </Card>
   );
 }
-
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    padding: spacing[6],
-    backgroundColor: colors.canvas,
-  },
-  pageTitle: {
-    ...typography.pageTitle,
-    color: colors.textPrimary,
-  },
-  pageDesc: {
-    ...typography.body,
-    color: colors.textSecondary,
-    marginTop: spacing[1],
-    marginBottom: spacing[6],
-    maxWidth: 560,
-  },
-  card: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: radius.card,
-    padding: spacing[4],
-  },
-  button: {
-    borderRadius: radius.input,
-    paddingVertical: spacing[3],
-    paddingHorizontal: spacing[5],
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 44,
-  },
-  buttonBorder: {
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  buttonDisabled: {
-    opacity: 0.5,
-  },
-  buttonPressed: {
-    opacity: 0.85,
-  },
-  buttonLabel: {
-    ...typography.button,
-  },
-  badge: {
-    borderRadius: radius.pill,
-    paddingHorizontal: spacing[3],
-    paddingVertical: spacing[1],
-    alignSelf: "flex-start",
-  },
-  badgeLabel: {
-    ...typography.meta,
-    fontWeight: "600",
-  },
-  inputWrap: {
-    gap: spacing[1],
-  },
-  inputLabel: {
-    ...typography.meta,
-    color: colors.textSecondary,
-    fontWeight: "600",
-  },
-  input: {
-    ...typography.body,
-    color: colors.textPrimary,
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: radius.input,
-    paddingHorizontal: spacing[3],
-    paddingVertical: spacing[3],
-    minHeight: 44,
-  },
-  detailRow: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    paddingVertical: spacing[2],
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: colors.border,
-    gap: spacing[4],
-  },
-  detailLabel: {
-    ...typography.meta,
-    color: colors.textSecondary,
-  },
-  detailValue: {
-    ...typography.body,
-    color: colors.textPrimary,
-    fontWeight: "600",
-    flexShrink: 1,
-    textAlign: "right",
-  },
-  emptyCard: {
-    alignItems: "center",
-    paddingVertical: spacing[10],
-    paddingHorizontal: spacing[6],
-    gap: spacing[2],
-  },
-  emptyTitle: {
-    ...typography.sectionTitle,
-    color: colors.textPrimary,
-    textAlign: "center",
-  },
-  emptyDesc: {
-    ...typography.body,
-    color: colors.textSecondary,
-    textAlign: "center",
-    maxWidth: 420,
-  },
-});

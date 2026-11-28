@@ -1,12 +1,12 @@
 import { Redirect, Slot, usePathname } from "expo-router";
-import { ActivityIndicator, useWindowDimensions, View } from "react-native";
+import { useWindowDimensions, View } from "react-native";
 
-import { Sidebar } from "@/components/Sidebar";
-import { TabBar } from "@/components/TabBar";
+import { AnimatedSplash } from "@/components/AnimatedSplash";
+import { MobileBar, Sidebar } from "@/components/Sidebar";
 import { TopBar } from "@/components/TopBar";
-import { useAuth } from "@/lib/auth";
-import { SIDEBAR_ITEMS } from "@/lib/nav";
-import { colors } from "@/theme/tokens";
+import { isProfileComplete, useAuth } from "@/lib/auth";
+
+const logoSource = require("../../public/TrustLink Teal Shield Logo (1).png");
 
 const WIDE_BREAKPOINT = 768;
 
@@ -22,38 +22,46 @@ export default function AppLayout() {
   const isWide = width >= WIDE_BREAKPOINT;
 
   if (loading) {
+    return <AnimatedSplash />;
+  }
+  if (!user) {
     return (
-      <View style={{ flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: colors.canvas }}>
-        <ActivityIndicator color={colors.brand[700]} />
-      </View>
+      <Redirect
+        href={{ pathname: "/login", params: { next: pathname } }}
+      />
     );
   }
-  if (!user) return <Redirect href="/login" />;
-
-  const title =
-    SIDEBAR_ITEMS.find((i) =>
-      i.href === "/" ? pathname === "/" : pathname.startsWith(i.href),
-    )?.label ?? "TrustLink";
+  if (!isProfileComplete(user) && pathname !== "/onboarding") {
+    return (
+      <Redirect
+        href={{
+          pathname: "/onboarding",
+          params: { required: "1", next: pathname },
+        }}
+      />
+    );
+  }
 
   if (isWide) {
     return (
-      <View style={{ flex: 1, flexDirection: "row", backgroundColor: colors.canvas }}>
-        <Sidebar />
-        <View style={{ flex: 1 }}>
-          <TopBar title={title} />
+      <View className="flex-1 flex-row bg-white">
+        <Sidebar logoSource={logoSource} />
+        <View className="flex-1">
           <Slot />
         </View>
       </View>
     );
   }
 
+  const isResearch = pathname.startsWith("/research");
+
   return (
-    <View style={{ flex: 1, backgroundColor: colors.canvas }}>
-      <TopBar title={title} />
-      <View style={{ flex: 1 }}>
+    <View className="flex-1 bg-white">
+      <TopBar />
+      <View className={`flex-1 ${isResearch ? "" : "pb-28"}`}>
         <Slot />
       </View>
-      <TabBar />
+      <MobileBar />
     </View>
   );
 }

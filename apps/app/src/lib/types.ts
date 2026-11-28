@@ -18,6 +18,7 @@ export type ParticipantRole = "buyer" | "seller";
 export type AgreementStatus =
   | "draft"
   | "pending_acceptance"
+  | "changes_requested"
   | "active"
   | "completed"
   | "cancelled"
@@ -34,6 +35,7 @@ export interface AgreementSummary {
   token_decimals: number;
   amount_base_units: number;
   terms_version: number;
+  change_request_note: string | null;
   my_role: ParticipantRole;
   created_at: string;
   updated_at: string;
@@ -82,5 +84,15 @@ export interface CreateAgreementInput {
   my_role: ParticipantRole;
   counterparty_wallet: string;
   network?: string | undefined;
+  milestones: MilestoneInput[];
+}
+
+/** Revised terms for a changes_requested agreement (parties stay fixed). */
+export interface ReviseAgreementInput {
+  title: string;
+  description?: string | undefined;
+  token_mint: string;
+  token_decimals: number;
+  amount_base_units: number;
   milestones: MilestoneInput[];
 }

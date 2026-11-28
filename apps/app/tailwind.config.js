@@ -1,0 +1,60 @@
+/** @type {import('tailwindcss').Config} */
+module.exports = {
+  content: ["./src/**/*.{js,jsx,ts,tsx}"],
+  darkMode: "class",
+  presets: [require("nativewind/preset")],
+  theme: {
+    extend: {
+      colors: {
+        brand: {
+          950: "#102A2A",
+          800: "#174746",
+          700: "#1F6660",
+          600: "#278477",
+          100: "#E4F2EF",
+        },
+        canvas: "#FFFFFF",
+        surface: "#FFFFFF",
+        surfaceMuted: "#F0F3F1",
+        textPrimary: "#172321",
+        textSecondary: "#63716D",
+        border: "#E1E8E4",
+        success: "#237A55",
+        successBg: "#E8F5ED",
+        warning: "#9A6716",
+        warningBg: "#FFF4DD",
+        danger: "#B54747",
+        dangerBg: "#FCECEC",
+        info: "#356A9A",
+        infoBg: "#EAF2FA",
+        mint: {
+          100: "#E4F5F0",
+          300: "#A9DED0",
+        },
+      },
+      borderRadius: {
+        card: "14px",
+        input: "11px",
+        pill: "999px",
+      },
+      fontFamily: {
+        display: "InstrumentSerif",
+        displayItalic: "InstrumentSerif-Italic",
+        sans: "InterRegular",
+        sansMedium: "InterMedium",
+        sansSemibold: "InterSemiBold",
+        sansBold: "InterBold",
+      },
+      fontSize: {
+        display: ["34px", { lineHeight: "40px", fontWeight: "700" }],
+        pageTitle: ["28px", { lineHeight: "34px", fontWeight: "700" }],
+        sectionTitle: ["20px", { lineHeight: "26px", fontWeight: "600" }],
+        cardTitle: ["16px", { lineHeight: "22px", fontWeight: "600" }],
+        body: ["15px", { lineHeight: "22px", fontWeight: "400" }],
+        meta: ["12.5px", { lineHeight: "18px", fontWeight: "400" }],
+        button: ["15px", { lineHeight: "20px", fontWeight: "600" }],
+      },
+    },
+  },
+  plugins: [],
+};

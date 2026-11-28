@@ -6,7 +6,7 @@ export interface NavItem {
 
 /** Desktop sidebar order — docs/03 §5. */
 export const SIDEBAR_ITEMS: NavItem[] = [
-  { label: "Overview", href: "/", icon: "home-outline" },
+  { label: "Overview", href: "/overview", icon: "home-outline" },
   { label: "TradeGuard", href: "/research", icon: "search-outline" },
   { label: "Agreements", href: "/agreements", icon: "document-text-outline" },
   { label: "Escrow activity", href: "/activity", icon: "time-outline" },
@@ -17,7 +17,7 @@ export const SIDEBAR_ITEMS: NavItem[] = [
 
 /** Mobile bottom tabs — docs/03 §5 (subset of sidebar destinations). */
 export const TAB_ITEMS: NavItem[] = [
-  { label: "Home", href: "/", icon: "home-outline" },
+  { label: "Home", href: "/overview", icon: "home-outline" },
   { label: "Research", href: "/research", icon: "search-outline" },
   { label: "Agreements", href: "/agreements", icon: "document-text-outline" },
   { label: "Activity", href: "/activity", icon: "time-outline" },

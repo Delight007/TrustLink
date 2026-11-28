@@ -174,7 +174,7 @@ Update this table after each approved task.
 | M2 Auth and profiles | Not started | Developer | | |
 | M3 TradeGuard | Not started | Developer | | |
 | M4 Agreements | Not started | Developer | | |
-| M5 Anchor escrow | Not started | Developer | | |
+| M5 Anchor escrow | In progress | Developer | Program + LiteSVM tests + IDL built 2026-11-27; `anchor build` toolchain issue open | |
 | M6 Verification and milestones | Not started | Developer | | |
 | M7 Demo readiness | Not started | Developer | | |
 

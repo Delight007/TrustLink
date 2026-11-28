@@ -4,8 +4,8 @@ use uuid::Uuid;
 
 use crate::errors::AppError;
 use crate::models::agreements::{
-    AgreementDetailDto, AgreementDto, CreateAgreementRequest, MilestoneDto, ParticipantDto,
-    ParticipantRole,
+    AgreementDetailDto, AgreementDto, CreateAgreementRequest, MilestoneDto, MilestoneInput,
+    ParticipantDto, ParticipantRole, RequestChangesRequest, ReviseAgreementRequest,
 };
 use crate::repositories;
 use crate::state::AppState;
@@ -50,35 +50,38 @@ fn validate_mint(mint: &str) -> Result<(), AppError> {
     Ok(())
 }
 
-fn validate_request(req: &CreateAgreementRequest) -> Result<(), AppError> {
-    let title = req.title.trim();
+fn validate_core(
+    title: &str,
+    amount_base_units: i64,
+    token_decimals: i16,
+    token_mint: &str,
+    milestones: &[MilestoneInput],
+) -> Result<(), AppError> {
+    let title = title.trim();
     if title.is_empty() || title.len() > MAX_TITLE_LEN {
         return Err(AppError::Validation(format!(
             "title must be 1-{MAX_TITLE_LEN} characters"
         )));
     }
-    if req.amount_base_units <= 0 {
+    if amount_base_units <= 0 {
         return Err(AppError::Validation(
             "amount_base_units must be positive".into(),
         ));
     }
-    if !(0..=MAX_TOKEN_DECIMALS).contains(&req.token_decimals) {
+    if !(0..=MAX_TOKEN_DECIMALS).contains(&token_decimals) {
         return Err(AppError::Validation(format!(
             "token_decimals must be 0-{MAX_TOKEN_DECIMALS}"
         )));
     }
-    validate_mint(&req.token_mint)?;
-    bs58::decode(req.counterparty_wallet.trim())
-        .into_vec()
-        .map_err(|_| AppError::Validation("invalid counterparty wallet".into()))?;
+    validate_mint(token_mint)?;
 
-    if req.milestones.is_empty() || req.milestones.len() > MAX_MILESTONES {
+    if milestones.is_empty() || milestones.len() > MAX_MILESTONES {
         return Err(AppError::Validation(format!(
             "milestones must contain 1-{MAX_MILESTONES} entries"
         )));
     }
     let mut sum: i128 = 0;
-    for (i, m) in req.milestones.iter().enumerate() {
+    for (i, m) in milestones.iter().enumerate() {
         if m.title.trim().is_empty() {
             return Err(AppError::Validation(format!(
                 "milestone {} title is required",
@@ -93,12 +96,25 @@ fn validate_request(req: &CreateAgreementRequest) -> Result<(), AppError> {
         }
         sum += m.amount_base_units as i128;
     }
-    if sum != req.amount_base_units as i128 {
+    if sum != amount_base_units as i128 {
         return Err(AppError::Validation(format!(
-            "milestone amounts ({sum}) must equal agreement amount ({})",
-            req.amount_base_units
+            "milestone amounts ({sum}) must equal agreement amount ({amount_base_units})"
         )));
     }
+    Ok(())
+}
+
+fn validate_request(req: &CreateAgreementRequest) -> Result<(), AppError> {
+    validate_core(
+        &req.title,
+        req.amount_base_units,
+        req.token_decimals,
+        &req.token_mint,
+        &req.milestones,
+    )?;
+    bs58::decode(req.counterparty_wallet.trim())
+        .into_vec()
+        .map_err(|_| AppError::Validation("invalid counterparty wallet".into()))?;
     Ok(())
 }
 
@@ -161,6 +177,7 @@ fn to_dto(row: &repositories::agreements::ListRow) -> Result<AgreementDto, AppEr
         token_decimals: row.token_decimals,
         amount_base_units: row.amount_base_units,
         terms_version: row.terms_version,
+        change_request_note: row.change_request_note.clone(),
         my_role: parse_role(&row.my_role)?,
         created_at: row.created_at,
         updated_at: row.updated_at,
@@ -349,6 +366,7 @@ async fn load_detail(
             token_decimals: row.token_decimals,
             amount_base_units: row.amount_base_units,
             terms_version: row.terms_version,
+            change_request_note: row.change_request_note.clone(),
             my_role,
             created_at: row.created_at,
             updated_at: row.updated_at,
@@ -473,4 +491,144 @@ pub async fn cancel_agreement(
         AppError::Internal(anyhow::anyhow!("database error"))
     })?;
     Ok(())
+}
+
+/// POST /agreements/{id}/request-changes — the pending invitee asks the
+/// creator to revise the terms. Agreement → changes_requested.
+pub async fn request_changes(
+    state: &AppState,
+    user_id: Uuid,
+    agreement_id: Uuid,
+    req: &RequestChangesRequest,
+) -> Result<AgreementDetailDto, AppError> {
+    let pool = pool(state)?;
+    let mut tx = repositories::begin_user_tx(pool, user_id).await?;
+
+    let agreement = repositories::agreements::get_agreement(&mut tx, agreement_id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    if agreement.creator_id == user_id {
+        return Err(AppError::Forbidden);
+    }
+    if agreement.status != "pending_acceptance" {
+        return Err(AppError::Conflict(format!(
+            "agreement is {}, cannot request changes",
+            agreement.status
+        )));
+    }
+
+    let me = repositories::agreements::get_my_participation(&mut tx, agreement_id, user_id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    if me.invitation_status != "invited" {
+        return Err(AppError::Conflict("invitation is not pending".into()));
+    }
+
+    let note = req.note.as_deref().map(str::trim).filter(|n| !n.is_empty());
+    repositories::agreements::request_changes(&mut tx, agreement_id, note).await?;
+
+    let detail = load_detail(&mut tx, pool, user_id, agreement_id).await?;
+    tx.commit().await.map_err(|e| {
+        tracing::error!(error = %e, "failed to commit request-changes");
+        AppError::Internal(anyhow::anyhow!("database error"))
+    })?;
+    Ok(detail)
+}
+
+/// POST /agreements/{id}/revise — the creator replaces the terms of a
+/// changes_requested agreement; a new terms version is recorded, the
+/// milestone set is replaced, and the invitation goes back out.
+pub async fn revise_agreement(
+    state: &AppState,
+    user_id: Uuid,
+    agreement_id: Uuid,
+    req: &ReviseAgreementRequest,
+) -> Result<AgreementDetailDto, AppError> {
+    validate_core(
+        &req.title,
+        req.amount_base_units,
+        req.token_decimals,
+        &req.token_mint,
+        &req.milestones,
+    )?;
+    let pool = pool(state)?;
+    let mut tx = repositories::begin_user_tx(pool, user_id).await?;
+
+    let agreement = repositories::agreements::get_agreement(&mut tx, agreement_id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    if agreement.creator_id != user_id {
+        return Err(AppError::Forbidden);
+    }
+    if agreement.status != "changes_requested" {
+        return Err(AppError::Conflict(format!(
+            "agreement is {}, cannot revise",
+            agreement.status
+        )));
+    }
+
+    // New terms version: patch the previous document so roles/network are
+    // preserved exactly as originally agreed.
+    let (mut terms, _hash) = repositories::agreements::get_latest_version(&mut tx, agreement_id)
+        .await?
+        .unwrap_or((Value::Null, String::new()));
+    if let Value::Object(ref mut map) = terms {
+        map.insert("title".into(), json!(req.title.trim()));
+        map.insert("description".into(), json!(req.description));
+        map.insert("token_mint".into(), json!(req.token_mint.trim()));
+        map.insert("token_decimals".into(), json!(req.token_decimals));
+        map.insert("amount_base_units".into(), json!(req.amount_base_units));
+        let milestones: Vec<Value> = req
+            .milestones
+            .iter()
+            .enumerate()
+            .map(|(i, m)| {
+                json!({
+                    "position": i + 1,
+                    "title": m.title.trim(),
+                    "description": m.description,
+                    "amount_base_units": m.amount_base_units,
+                    "deadline": m.deadline,
+                })
+            })
+            .collect();
+        map.insert("milestones".into(), json!(milestones));
+    }
+    let new_version = agreement.terms_version + 1;
+    let hash = terms_hash(&terms);
+    repositories::agreements::insert_version(&mut tx, agreement_id, new_version, &terms, &hash, user_id)
+        .await?;
+
+    repositories::agreements::revise_agreement(
+        &mut tx,
+        agreement_id,
+        req.title.trim(),
+        req.description.as_deref(),
+        req.token_mint.trim(),
+        req.token_decimals,
+        req.amount_base_units,
+        new_version,
+    )
+    .await?;
+
+    repositories::agreements::delete_milestones(&mut tx, agreement_id).await?;
+    for (i, m) in req.milestones.iter().enumerate() {
+        repositories::agreements::insert_milestone(
+            &mut tx,
+            agreement_id,
+            (i + 1) as i32,
+            m.title.trim(),
+            m.description.as_deref(),
+            m.amount_base_units,
+            m.deadline,
+        )
+        .await?;
+    }
+
+    let detail = load_detail(&mut tx, pool, user_id, agreement_id).await?;
+    tx.commit().await.map_err(|e| {
+        tracing::error!(error = %e, "failed to commit revise");
+        AppError::Internal(anyhow::anyhow!("database error"))
+    })?;
+    Ok(detail)
 }

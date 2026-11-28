@@ -37,6 +37,13 @@ pub struct VerifyResponse {
     pub user: UserDto,
 }
 
+#[derive(Debug, Deserialize)]
+pub struct UpdateProfileRequest {
+    pub display_name: Option<String>,
+    pub username: Option<String>,
+    pub bio: Option<String>,
+}
+
 #[derive(Debug, Serialize)]
 pub struct UserDto {
     pub id: Uuid,
