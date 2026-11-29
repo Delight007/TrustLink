@@ -3,5 +3,6 @@
   "installCommand": "pnpm install",
   "buildCommand": "pnpm --filter @trustlink/app build",
   "outputDirectory": "apps/app/dist",
-  "framework": null
+  "framework": null,
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
 }
