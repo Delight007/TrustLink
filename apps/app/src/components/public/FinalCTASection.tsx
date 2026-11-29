@@ -1,10 +1,19 @@
 
-import { Text, View, useWindowDimensions } from "react-native";
+import {
+  Linking,
+  Pressable,
+  Text,
+  View,
+  useWindowDimensions,
+} from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
 import { PublicLink } from "@/components/public/PublicLink";
 
 const WIDE_BREAKPOINT = 768;
+
+const ANDROID_BUILD_URL =
+  "https://expo.dev/accounts/ganalevi007/projects/trustlink/builds/84b9e520-b407-41ce-81ab-940caa177d9f";
 
 export function FinalCTASection() {
   const { width } = useWindowDimensions();
@@ -115,6 +124,23 @@ export function FinalCTASection() {
                 color="#073F40"
               />
             </PublicLink>
+
+            <Pressable
+              onPress={() => void Linking.openURL(ANDROID_BUILD_URL)}
+              accessibilityRole="link"
+              accessibilityLabel="Download the TrustLink Android app"
+              className="flex-row items-center justify-center gap-2 border border-[#54847A] px-7 py-4 rounded-full"
+            >
+              <Ionicons
+                name="phone-portrait-outline"
+                size={18}
+                color="#FFFFFF"
+              />
+
+              <Text className="text-white text-[13px] font-sansSemibold">
+                Get the app
+              </Text>
+            </Pressable>
 
             <PublicLink
               href="/#how-it-works"
