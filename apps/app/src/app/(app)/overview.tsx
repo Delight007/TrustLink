@@ -154,7 +154,7 @@ function CreateAgreementButton() {
 function OverviewHero({ displayName }: { displayName: string | null }) {
   return (
     <View className="relative overflow-hidden bg-white lg:min-h-[440px] 2xl:min-h-[480px]">
-      <View className="absolute inset-0 hidden items-center justify-center overflow-hidden xl:flex">
+      <View className="absolute inset-0 items-center justify-center overflow-hidden">
         <Image
           source={bannerArtwork}
           resizeMode="cover"
