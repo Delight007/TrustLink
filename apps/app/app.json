@@ -29,7 +29,15 @@
       "expo-status-bar",
       "expo-router",
       "expo-secure-store",
-      "expo-splash-screen"
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#041F28"
+        }
+      ]
     ],
     "extra": {
       "router": {},
@@ -41,6 +49,11 @@
       "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
       "backgroundColor": "#041F28"
+    },
+    "androidStatusBar": {
+      "backgroundColor": "#041F28",
+      "barStyle": "light-content",
+      "translucent": true
     }
   }
 }
