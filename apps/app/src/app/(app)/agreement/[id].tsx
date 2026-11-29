@@ -293,6 +293,7 @@ import {
   type EscrowState,
 } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import { useToast } from "@/lib/toast";
 import { signTransaction as devSignTransaction } from "@/lib/solana";
 import { useSolanaWallet } from "@/lib/solana-wallet";
 import { formatToken, shortAddress } from "@/lib/format";
@@ -879,6 +880,7 @@ function ActionButton({
 export default function AgreementDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { token, user } = useAuth();
+  const { toast } = useToast();
   const solana = useSolanaWallet();
   const [detail, setDetail] = useState<AgreementDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -930,14 +932,17 @@ export default function AgreementDetailScreen() {
         ? await solana.signTransaction(prep.transaction)
         : await devSignTransaction(prep.transaction);
       const res = await escrowApi.submit(token, id, signed, action);
+      toast(
+        `Transaction submitted: ${res.signature.slice(0, 12)}… — awaiting confirmation`,
+        "success",
+      );
       setActionError(`On-chain tx submitted: ${res.signature.slice(0, 16)}…`);
       await load();
     } catch (e) {
-      setActionError(
-        e instanceof ApiError
-          ? `${e.code}: ${e.message}`
-          : "Escrow transaction failed",
-      );
+      const msg =
+        e instanceof ApiError ? `${e.code}: ${e.message}` : "Escrow transaction failed";
+      toast(msg, "error");
+      setActionError(msg);
     } finally {
       setBusy(null);
     }
@@ -950,9 +955,11 @@ export default function AgreementDetailScreen() {
     try {
       if (kind === "accept") {
         setDetail(await agreementsApi.accept(token, id));
+        toast("Agreement accepted — it's now active.", "success");
       } else if (kind === "decline") {
         await agreementsApi.decline(token, id);
         await load();
+        toast("Agreement declined.", "info");
       } else if (kind === "request-changes") {
         setDetail(
           await agreementsApi.requestChanges(
@@ -963,14 +970,17 @@ export default function AgreementDetailScreen() {
         );
         setShowChangeForm(false);
         setChangeNote("");
+        toast("Change request sent to the creator.", "success");
       } else {
         await agreementsApi.cancel(token, id);
         await load();
+        toast("Agreement cancelled.", "info");
       }
     } catch (e) {
-      setActionError(
-        e instanceof ApiError ? `${e.code}: ${e.message}` : "Action failed",
-      );
+      const msg =
+        e instanceof ApiError ? `${e.code}: ${e.message}` : "Action failed";
+      toast(msg, "error");
+      setActionError(msg);
     } finally {
       setBusy(null);
     }
@@ -987,6 +997,7 @@ export default function AgreementDetailScreen() {
     try {
       await Clipboard.setStringAsync(inviteUrl());
       setLinkCopied(true);
+      toast("Invite link copied to clipboard.", "success");
       setTimeout(() => setLinkCopied(false), 2000);
     } catch {
       setActionError("Could not copy the invite link");

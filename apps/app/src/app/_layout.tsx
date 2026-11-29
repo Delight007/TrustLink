@@ -7,6 +7,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { AuthProvider } from "@/lib/auth";
+import { ToastProvider } from "@/lib/toast";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { AnimatedSplash } from "@/components/AnimatedSplash";
 import { SolanaWalletRoot, SolanaWalletBridge } from "@/lib/solana-wallet";
@@ -35,6 +36,7 @@ export default function RootLayout() {
     <ErrorBoundary>
     <SafeAreaProvider>
       <AuthProvider>
+        <ToastProvider>
         {Platform.OS === "web" ? (
           <SolanaWalletRoot>
             <SolanaWalletBridge>
@@ -45,6 +47,7 @@ export default function RootLayout() {
           <Stack screenOptions={{ headerShown: false, contentStyle: { flex: 1 } }} />
         )}
         {!ready && <AnimatedSplash />}
+        </ToastProvider>
       </AuthProvider>
     </SafeAreaProvider>
     </ErrorBoundary>

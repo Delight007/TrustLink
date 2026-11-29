@@ -16,6 +16,7 @@ import {
 
 import { ApiError, authApi } from "@/lib/api";
 import { isProfileComplete, useAuth } from "@/lib/auth";
+import { useToast } from "@/lib/toast";
 import { isMobileWalletSupported, mobileWalletChallenge } from "@/lib/mwa";
 import { isPollarConfigured, signInWithPollarEmail } from "@/lib/pollar";
 import { useSolanaWallet } from "@/lib/solana-wallet";
@@ -476,6 +477,7 @@ export default function LoginScreen() {
           params: nextPath ? { next: nextPath } : {},
         };
 
+  const { toast } = useToast();
   const requestInProgress = useRef(false);
   const [busy, setBusy] = useState(false);
   const [connectingWallet, setConnectingWallet] = useState<string | null>(
@@ -493,6 +495,7 @@ export default function LoginScreen() {
     try {
       if (!solana.connected) {
         const user = await login();
+        toast(`Welcome back${user?.display_name ? `, ${user.display_name.split(" ")[0]}` : ""}!`, "success");
         router.replace(destinationFor(isProfileComplete(user)));
         return;
       }
@@ -505,15 +508,17 @@ export default function LoginScreen() {
       const signature = await solana.signMessage(challenge.message);
       const user = await loginWithSignature(challenge.challenge_id, signature);
 
+      toast(`Signed in${user?.display_name ? ` as ${user.display_name.split(" ")[0]}` : ""}!`, "success");
       router.replace(destinationFor(isProfileComplete(user)));
     } catch (cause) {
-      setError(
+      const msg =
         cause instanceof ApiError
           ? `${cause.code}: ${cause.message}`
           : cause instanceof Error
             ? cause.message
-            : "Sign in failed. Please try again.",
-      );
+            : "Sign in failed. Please try again.";
+      toast(msg, "error");
+      setError(msg);
     } finally {
       requestInProgress.current = false;
       setBusy(false);
@@ -534,13 +539,15 @@ export default function LoginScreen() {
         session.challengeId,
         session.signature,
       );
+      toast(`Signed in${user?.display_name ? ` as ${user.display_name.split(" ")[0]}` : ""}!`, "success");
       router.replace(destinationFor(isProfileComplete(user)));
     } catch (cause) {
-      setError(
+      const msg =
         cause instanceof Error
           ? cause.message
-          : "Mobile wallet sign-in failed. Please try again.",
-      );
+          : "Mobile wallet sign-in failed. Please try again.";
+      toast(msg, "error");
+      setError(msg);
     } finally {
       requestInProgress.current = false;
       setConnectingWallet(null);
@@ -557,12 +564,14 @@ export default function LoginScreen() {
 
     try {
       await signInWithPollarEmail();
+      toast("Check your email for the sign-in code.", "info");
     } catch (cause) {
-      setError(
+      const msg =
         cause instanceof Error
           ? cause.message
-          : "Email sign-in failed. Please try again.",
-      );
+          : "Email sign-in failed. Please try again.";
+      toast(msg, "error");
+      setError(msg);
     } finally {
       requestInProgress.current = false;
       setBusy(false);
@@ -585,11 +594,12 @@ export default function LoginScreen() {
     try {
       await solana.connect(walletName);
     } catch (cause) {
-      setError(
+      const msg =
         cause instanceof Error
           ? cause.message
-          : "Wallet connection failed. Please try again.",
-      );
+          : "Wallet connection failed. Please try again.";
+      toast(msg, "error");
+      setError(msg);
     } finally {
       requestInProgress.current = false;
       setConnectingWallet(null);

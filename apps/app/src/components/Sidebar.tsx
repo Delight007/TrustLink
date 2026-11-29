@@ -176,6 +176,7 @@ type MobileBarProps = {
   blurTarget?: RefObject<View | null>;
 };
 
+
 const filledIcons: Record<string, IconName> = {
   overview: "home",
   dashboard: "home",

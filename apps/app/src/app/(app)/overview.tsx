@@ -33,7 +33,7 @@ import type { AgreementSummary } from "@/lib/types";
 const bannerArtwork = require("../../public/Mint shield with orbiting teal cubes.png");
 
 const agreementsHref = "/agreements" as Href;
-const createAgreementHref = "/agreements/new" as Href;
+const createAgreementHref = "/agreement/new" as Href;
 const activityHref = "/activity" as Href;
 const profileHref = "/profile" as Href;
 
@@ -735,7 +735,6 @@ export default function OverviewScreen() {
           </View>
         </View>
 
-      
       </View>
     </ScrollView>
   );
